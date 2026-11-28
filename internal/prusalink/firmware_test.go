@@ -11,9 +11,10 @@ import (
 )
 
 // experimentMetrics are in the reference build of docs/firmware/coreonel.json, but
-// only in the fork of the firmware (branches upload-experiments and metrics-defaults),
-// not upstream. Remove this list when the reference comes from an upstream build.
+// only in the fork of the firmware (anya/main), not upstream. The G-code does not
+// change them. Remove this list when the reference comes from an upstream build.
 var experimentMetrics = []string{
+	"e_stall", "prio_inh", "probe_fail", "probe_tare", "tmc_e",
 	"gui_min", "gui_prof", "gui_prof2", "gui_prof3", "heap_min", "heap_x", "http_blk",
 	"net_cnt", "net_cnt2", "net_lat", "phstep_prof", "phstep_prof2", "phstep_prof3",
 	"ps_spd_big", "ps_spd_chgs", "ps_stall_its", "ps_stalls", "rx_ring", "rxd_eth", "rxd_tcp",

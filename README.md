@@ -345,6 +345,8 @@ Yes. There are binaries for Linux `amd64`, `arm64`, `armv7` and `riscv64`, and i
 - fan_hbr_speed
 - fan_speed
 - xbe_fan
+- bed_fan
+- psu_fan
 - print_fan_act
 - hbr_fan_act
 - hbr_fan_enc

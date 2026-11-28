@@ -1,6 +1,6 @@
 {
   "model": "coreonel",
-  "firmware": "9.0.0+17131.LOCAL (branch metrics-defaults, 25fe7ff7c)",
+  "firmware": "8.0.2+17453.anya.8-rc6 (branch anya/main)",
   "metrics": [
     {
       "name": "adj_z",
@@ -13,6 +13,12 @@
       "type": "event",
       "min_interval_ms": 0,
       "enabled_by_default": true
+    },
+    {
+      "name": "bed_fan",
+      "type": "custom",
+      "min_interval_ms": 0,
+      "enabled_by_default": false
     },
     {
       "name": "bed_voltage",
@@ -84,6 +90,12 @@
       "name": "door_sensor",
       "type": "integer",
       "min_interval_ms": 1100,
+      "enabled_by_default": true
+    },
+    {
+      "name": "e_stall",
+      "type": "custom",
+      "min_interval_ms": 0,
       "enabled_by_default": true
     },
     {
@@ -597,6 +609,12 @@
       "enabled_by_default": true
     },
     {
+      "name": "prio_inh",
+      "type": "integer",
+      "min_interval_ms": 1000,
+      "enabled_by_default": true
+    },
+    {
       "name": "probe_analysis",
       "type": "custom",
       "min_interval_ms": 0,
@@ -604,6 +622,12 @@
     },
     {
       "name": "probe_angle",
+      "type": "custom",
+      "min_interval_ms": 0,
+      "enabled_by_default": true
+    },
+    {
+      "name": "probe_fail",
       "type": "custom",
       "min_interval_ms": 0,
       "enabled_by_default": true
@@ -617,6 +641,12 @@
     {
       "name": "probe_start",
       "type": "event",
+      "min_interval_ms": 0,
+      "enabled_by_default": true
+    },
+    {
+      "name": "probe_tare",
+      "type": "custom",
       "min_interval_ms": 0,
       "enabled_by_default": true
     },
@@ -673,6 +703,12 @@
       "type": "custom",
       "min_interval_ms": 10000,
       "enabled_by_default": true
+    },
+    {
+      "name": "psu_fan",
+      "type": "custom",
+      "min_interval_ms": 0,
+      "enabled_by_default": false
     },
     {
       "name": "rx_ring",
@@ -808,6 +844,12 @@
     },
     {
       "name": "tk_accel",
+      "type": "custom",
+      "min_interval_ms": 0,
+      "enabled_by_default": false
+    },
+    {
+      "name": "tmc_e",
       "type": "custom",
       "min_interval_ms": 0,
       "enabled_by_default": false
