@@ -10,9 +10,10 @@ import (
 	"github.com/anyasabo/prusa_exporter/v3/internal/config"
 )
 
-// experimentMetrics are in the reference build of docs/firmware/coreonel.json, but
-// only in the fork of the firmware (anya/main), not upstream. The G-code does not
-// change them. Remove this list when the reference comes from an upstream build.
+// experimentMetrics are fork metrics (anya/main) in the reference build of
+// docs/firmware/coreonel.json that the G-code must not change. A name in AllUDPMetrics
+// gets M332 first, so the G-code turns off each name that is not also in
+// DefaultUDPMetrics. Remove this list when the reference comes from an upstream build.
 var experimentMetrics = []string{
 	"e_stall", "prio_inh", "probe_fail", "probe_tare", "tmc_e",
 	"gui_min", "gui_prof", "gui_prof2", "gui_prof3", "heap_min", "heap_x", "http_blk",
