@@ -4,7 +4,7 @@ go 1.27.4
 
 require (
 	github.com/alecthomas/kong v1.17.0
-	github.com/icholy/digest v1.2.0
+	github.com/icholy/digest v1.2.1
 	github.com/prometheus/client_golang v1.25.0
 	github.com/prometheus/client_model v0.6.3
 	github.com/prometheus/common v0.74.0
