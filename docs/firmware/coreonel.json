@@ -1,6 +1,6 @@
 {
   "model": "coreonel",
-  "firmware": "8.0.2+17453.anya.8-rc6 (branch anya/main)",
+  "firmware": "8.0.2+17705.anya.9-rc16 (branch anya/main-next13)",
   "metrics": [
     {
       "name": "adj_z",
@@ -18,7 +18,7 @@
       "name": "bed_fan",
       "type": "custom",
       "min_interval_ms": 0,
-      "enabled_by_default": false
+      "enabled_by_default": true
     },
     {
       "name": "bed_voltage",
@@ -324,6 +324,18 @@
       "name": "is_printing",
       "type": "integer",
       "min_interval_ms": 5000,
+      "enabled_by_default": true
+    },
+    {
+      "name": "lc_live",
+      "type": "custom",
+      "min_interval_ms": 0,
+      "enabled_by_default": true
+    },
+    {
+      "name": "lc_raw",
+      "type": "custom",
+      "min_interval_ms": 0,
       "enabled_by_default": true
     },
     {
@@ -708,7 +720,7 @@
       "name": "psu_fan",
       "type": "custom",
       "min_interval_ms": 0,
-      "enabled_by_default": false
+      "enabled_by_default": true
     },
     {
       "name": "rx_ring",
