@@ -282,3 +282,34 @@ func FuzzPush(f *testing.F) {
 		}
 	})
 }
+
+// TestPushStopDuringPost stops Run while a post waits for the server. The post must
+// finish: its samples are not lost at shutdown.
+func TestPushStopDuringPost(t *testing.T) {
+	t.Parallel()
+	arrived, release := make(chan struct{}), make(chan struct{})
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.Copy(io.Discard, r.Body)
+		close(arrived)
+		<-release
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer ts.Close()
+	c, _ := newTestCollector(t, Options{})
+	p, _ := newTestPusher(t, c, ts.URL, PushOptions{Metrics: []string{"loadcell_value"}, Interval: 10 * time.Millisecond})
+	c.Handle(t.Context(), msg("loadcell_value v=1 0"), printer, t0)
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan struct{})
+	go func() {
+		p.Run(ctx)
+		close(done)
+	}()
+	<-arrived
+	cancel()
+	time.Sleep(50 * time.Millisecond) // Give a cancelled request the time to fail.
+	close(release)
+	<-done
+	if got := testutil.ToFloat64(p.samples); got != 1 {
+		t.Errorf("samples = %v, want 1 (dropped %v)", got, testutil.ToFloat64(p.dropped))
+	}
+}

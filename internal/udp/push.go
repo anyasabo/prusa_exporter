@@ -127,16 +127,19 @@ func (c *Collector) EnablePush(opts PushOptions, logger *slog.Logger, reg promet
 }
 
 // Run posts the batch at each interval until ctx ends. Then it posts the last batch.
+// The end of ctx does not stop a post: each post has its own timeout. Else a stop
+// during a post loses the samples of that post.
 func (p *Pusher) Run(ctx context.Context) {
 	ticker := time.NewTicker(p.interval)
 	defer ticker.Stop()
+	postCtx := context.WithoutCancel(ctx)
 	for {
 		select {
 		case <-ctx.Done():
-			p.flushAndLog(context.WithoutCancel(ctx))
+			p.flushAndLog(postCtx)
 			return
 		case <-ticker.C:
-			p.flushAndLog(ctx)
+			p.flushAndLog(postCtx)
 		}
 	}
 }
