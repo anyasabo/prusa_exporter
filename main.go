@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/pprof"
+	"net/url"
 	"os"
 	"os/signal"
 	"runtime"
@@ -50,6 +51,8 @@ type flags struct {
 	gcodeAll       bool
 	gcodeExtra     []string
 	lokiPushURL    string
+	udpPushURL     string
+	udpPushMetrics []string
 	enablePprof    bool
 	webFlags       *web.FlagConfig
 	promslogConfig promslog.Config
@@ -58,18 +61,20 @@ type flags struct {
 // cli has the command-line flags. The names are the flag names of prusa_exporter 2.x,
 // which used kingpin, and the web and log flags of exporter-toolkit and promslog.
 type cli struct {
-	ConfigFile    string   `name:"config.file" default:"prusa.yml" help:"Path of the configuration file."`
-	TelemetryPath string   `name:"web.telemetry-path" default:"/metrics" help:"Path of the metrics about the exporter itself."`
-	PrusaLinkPath string   `name:"exporter.metrics-path" default:"/metrics/prusalink" help:"Path of the PrusaLink metrics."`
-	UDPPath       string   `name:"exporter.udp-metrics-path" default:"/metrics/udp" help:"Path of the UDP metrics."`
-	UDPListen     string   `name:"udp.listen-address" default:":8514" help:"UDP address for the metrics of the printers."`
-	UDPPrefix     string   `name:"udp.prefix" default:"prusa_" help:"Prefix of the UDP metric names."`
-	GcodeEnabled  bool     `name:"udp.gcode-enabled" default:"true" negatable:"" help:"At start, send a G-code to each printer that enables its UDP metrics to this exporter."`
-	GcodeHost     string   `name:"udp.ip-override" placeholder:"ADDRESS" help:"Address of the exporter in the G-code. Default: the local address of the route to the printer."`
-	GcodeAll      bool     `name:"udp.all-metrics" negatable:"" help:"Enable all UDP metrics in the G-code. This makes the printer slow."`
-	GcodeExtra    []string `name:"udp.extra-metrics" placeholder:"METRIC" sep:"none" help:"A UDP metric to enable in the G-code, in addition to the default metrics. Repeat the flag for more metrics."`
-	LokiPushURL   string   `name:"loki.push-url" placeholder:"URL" help:"Loki push URL for the job thumbnail, for example http://loki:3100/loki/api/v1/push. Empty disables the push."`
-	EnablePprof   bool     `name:"web.enable-pprof" negatable:"" help:"Serve the Go profiles on /debug/pprof/. Protect them with --web.config.file if the address is not private."`
+	ConfigFile     string   `name:"config.file" default:"prusa.yml" help:"Path of the configuration file."`
+	TelemetryPath  string   `name:"web.telemetry-path" default:"/metrics" help:"Path of the metrics about the exporter itself."`
+	PrusaLinkPath  string   `name:"exporter.metrics-path" default:"/metrics/prusalink" help:"Path of the PrusaLink metrics."`
+	UDPPath        string   `name:"exporter.udp-metrics-path" default:"/metrics/udp" help:"Path of the UDP metrics."`
+	UDPListen      string   `name:"udp.listen-address" default:":8514" help:"UDP address for the metrics of the printers."`
+	UDPPrefix      string   `name:"udp.prefix" default:"prusa_" help:"Prefix of the UDP metric names."`
+	GcodeEnabled   bool     `name:"udp.gcode-enabled" default:"true" negatable:"" help:"At start, send a G-code to each printer that enables its UDP metrics to this exporter."`
+	GcodeHost      string   `name:"udp.ip-override" placeholder:"ADDRESS" help:"Address of the exporter in the G-code. Default: the local address of the route to the printer."`
+	GcodeAll       bool     `name:"udp.all-metrics" negatable:"" help:"Enable all UDP metrics in the G-code. This makes the printer slow."`
+	GcodeExtra     []string `name:"udp.extra-metrics" placeholder:"METRIC" sep:"none" help:"A UDP metric to enable in the G-code, in addition to the default metrics. Repeat the flag for more metrics."`
+	LokiPushURL    string   `name:"loki.push-url" placeholder:"URL" help:"Loki push URL for the job thumbnail, for example http://loki:3100/loki/api/v1/push. Empty disables the push."`
+	UDPPushURL     string   `name:"udp.push-url" placeholder:"URL" help:"Import URL for each sample of the --udp.push-metrics, in the Prometheus text format with timestamps, for example http://victoriametrics:8428/api/v1/import/prometheus. The scrape keeps only the last value. Empty disables the push."`
+	UDPPushMetrics []string `name:"udp.push-metrics" placeholder:"METRIC" sep:"none" help:"A firmware metric name (without --udp.prefix) to push to --udp.push-url. The pushed series have the suffix _raw. Repeat the flag for more metrics."`
+	EnablePprof    bool     `name:"web.enable-pprof" negatable:"" help:"Serve the Go profiles on /debug/pprof/. Protect them with --web.config.file if the address is not private."`
 
 	// The flags of exporter-toolkit (web/kingpinflag) and promslog (promslog/flag).
 	WebListen        []string `name:"web.listen-address" default:":10009" sep:"none" help:"Addresses on which to expose metrics and web interface. Repeatable for multiple addresses. Examples: :9100 or [::1]:9100 for http, vsock://:9100 for vsock."`
@@ -91,6 +96,14 @@ func (c *cli) Validate() error {
 	// must be valid metric names, or the exporter drops their points.
 	if !model.LegacyValidation.IsValidMetricName(c.UDPPrefix + "0") {
 		return fmt.Errorf("--udp.prefix %q: a metric name must start with a letter, \"_\" or \":\", and have only letters, digits, \"_\" and \":\"", c.UDPPrefix)
+	}
+	if (c.UDPPushURL == "") != (len(c.UDPPushMetrics) == 0) {
+		return errors.New("--udp.push-url and --udp.push-metrics need each other")
+	}
+	if c.UDPPushURL != "" {
+		if u, err := url.Parse(c.UDPPushURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			return fmt.Errorf("--udp.push-url %q: must be an http or https URL", c.UDPPushURL)
+		}
 	}
 	if c.WebSystemdSocket && runtime.GOOS != "linux" {
 		return errors.New("--web.systemd-socket works only on Linux")
@@ -118,18 +131,20 @@ func parseFlags(args []string, options ...kong.Option) (*flags, error) {
 		return nil, err //nolint:wrapcheck // kong errors are messages for the user.
 	}
 	f := &flags{
-		configFile:    c.ConfigFile,
-		telemetryPath: c.TelemetryPath,
-		prusaLinkPath: c.PrusaLinkPath,
-		udpPath:       c.UDPPath,
-		udpListen:     c.UDPListen,
-		udpPrefix:     c.UDPPrefix,
-		gcodeEnabled:  c.GcodeEnabled,
-		gcodeHost:     c.GcodeHost,
-		gcodeAll:      c.GcodeAll,
-		gcodeExtra:    c.GcodeExtra,
-		lokiPushURL:   c.LokiPushURL,
-		enablePprof:   c.EnablePprof,
+		configFile:     c.ConfigFile,
+		telemetryPath:  c.TelemetryPath,
+		prusaLinkPath:  c.PrusaLinkPath,
+		udpPath:        c.UDPPath,
+		udpListen:      c.UDPListen,
+		udpPrefix:      c.UDPPrefix,
+		gcodeEnabled:   c.GcodeEnabled,
+		gcodeHost:      c.GcodeHost,
+		gcodeAll:       c.GcodeAll,
+		gcodeExtra:     c.GcodeExtra,
+		lokiPushURL:    c.LokiPushURL,
+		udpPushURL:     c.UDPPushURL,
+		udpPushMetrics: c.UDPPushMetrics,
+		enablePprof:    c.EnablePprof,
 		webFlags: &web.FlagConfig{
 			WebListenAddresses: &c.WebListen,
 			WebSystemdSocket:   &c.WebSystemdSocket,
@@ -222,6 +237,16 @@ func run(ctx context.Context, f *flags, logger *slog.Logger) error {
 		EventMetrics:     cfg.Exporter.UDPEventMetrics,
 		CounterFields:    cfg.Exporter.UDPCounterFields,
 	}, logger, self)
+	var udpPusher *udp.Pusher
+	if f.udpPushURL != "" {
+		udpPusher = udpCollector.EnablePush(udp.PushOptions{
+			URL:      f.udpPushURL,
+			Metrics:  f.udpPushMetrics,
+			Interval: udp.DefaultPushInterval,
+			Timeout:  udp.DefaultPushTimeout,
+			MaxBytes: udp.DefaultPushMaxBytes,
+		}, logger, self)
+	}
 	udpRegistry := prometheus.NewRegistry()
 	udpRegistry.MustRegister(udpCollector)
 
@@ -277,6 +302,13 @@ func run(ctx context.Context, f *flags, logger *slog.Logger) error {
 		logger.Info("Listening for UDP metrics", logging.ServerAddress, conn.LocalAddr().String())
 		return udpCollector.Serve(ctx, conn)
 	})
+	if udpPusher != nil {
+		g.Go(func() error {
+			logger.Info("Pushing UDP samples", logging.PushMetrics, f.udpPushMetrics)
+			udpPusher.Run(ctx)
+			return nil
+		})
+	}
 	g.Go(func() error {
 		if err := web.ListenAndServe(server, f.webFlags, logger); !errors.Is(err, http.ErrServerClosed) {
 			return fmt.Errorf("serve HTTP: %w", err)

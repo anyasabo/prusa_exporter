@@ -33,6 +33,10 @@ func TestParseFlags(t *testing.T) {
 		{"prefix with a dash", []string{"--udp.prefix=prusa-"}, true},
 		{"empty prefix", []string{"--udp.prefix="}, true},
 		{"other prefix", []string{"--udp.prefix=printer_"}, false},
+		{"push", []string{"--udp.push-url=http://vm:8428/api/v1/import/prometheus", "--udp.push-metrics=loadcell_value"}, false},
+		{"push without metrics", []string{"--udp.push-url=http://vm:8428/api/v1/import/prometheus"}, true},
+		{"push metrics without URL", []string{"--udp.push-metrics=loadcell_value"}, true},
+		{"push URL without scheme", []string{"--udp.push-url=vm:8428", "--udp.push-metrics=loadcell_value"}, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -56,6 +60,8 @@ func TestParseFlagValues(t *testing.T) {
 		gcodeAll                                                                bool
 		gcodeExtra                                                              []string
 		lokiPushURL                                                             string
+		udpPushURL                                                              string
+		udpPushMetrics                                                          []string
 		enablePprof                                                             bool
 		listen                                                                  []string
 		systemdSocket                                                           bool
@@ -64,7 +70,8 @@ func TestParseFlagValues(t *testing.T) {
 	get := func(f *flags) values {
 		return values{
 			f.configFile, f.telemetryPath, f.prusaLinkPath, f.udpPath, f.udpListen, f.udpPrefix,
-			f.gcodeEnabled, f.gcodeHost, f.gcodeAll, f.gcodeExtra, f.lokiPushURL, f.enablePprof,
+			f.gcodeEnabled, f.gcodeHost, f.gcodeAll, f.gcodeExtra, f.lokiPushURL,
+			f.udpPushURL, f.udpPushMetrics, f.enablePprof,
 			*f.webFlags.WebListenAddresses, *f.webFlags.WebSystemdSocket, *f.webFlags.WebConfigFile,
 			f.promslogConfig.Level.String(), f.promslogConfig.Format.String(),
 		}
@@ -77,7 +84,8 @@ func TestParseFlagValues(t *testing.T) {
 	all := values{
 		configFile: "c.yml", telemetryPath: "/t", prusaLinkPath: "/p", udpPath: "/u",
 		udpListen: ":1", udpPrefix: "x_", gcodeEnabled: false, gcodeHost: "10.0.0.1", gcodeAll: true,
-		gcodeExtra: []string{"a", "b"}, lokiPushURL: "http://loki/push", enablePprof: true,
+		gcodeExtra: []string{"a", "b"}, lokiPushURL: "http://loki/push",
+		udpPushURL: "http://vm/import", udpPushMetrics: []string{"a", "b"}, enablePprof: true,
 		listen: []string{":1", ":2"}, systemdSocket: true, webConfigFile: "w.yml", logLevel: "debug", logFormat: "json",
 	}
 	tests := []struct {
@@ -91,6 +99,7 @@ func TestParseFlagValues(t *testing.T) {
 			"--exporter.udp-metrics-path=/u", "--udp.listen-address=:1", "--udp.prefix=x_",
 			"--no-udp.gcode-enabled", "--udp.ip-override=10.0.0.1", "--udp.all-metrics",
 			"--udp.extra-metrics=a", "--udp.extra-metrics", "b", "--loki.push-url=http://loki/push",
+			"--udp.push-url=http://vm/import", "--udp.push-metrics=a", "--udp.push-metrics", "b",
 			"--web.enable-pprof", "--web.listen-address=:1", "--web.listen-address=:2",
 			"--web.systemd-socket", "--web.config.file=w.yml", "--log.level=debug", "--log.format=json",
 		}, all},

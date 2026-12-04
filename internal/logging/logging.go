@@ -40,6 +40,7 @@ const (
 	PointError     = "prusa.udp.point_error"
 	PointLine      = "prusa.udp.line"
 	SeriesLimit    = "prusa.udp.series_limit"
+	PushMetrics    = "prusa.udp.push_metrics"
 	ConfigKey      = "prusa.config.key"
 	RetryIn        = "prusa.retry_in"
 	BuildInfo      = "prusa.build.info"

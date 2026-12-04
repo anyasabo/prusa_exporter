@@ -60,7 +60,8 @@ func TestMetricsReference(t *testing.T) {
 
 	cfg := "printers:\n  - address: " + strings.TrimPrefix(printer.URL, "http://") +
 		"\n    apikey: k\n    name: P\n    type: MK4\nexporter:\n  udp_event_metrics: []\n"
-	base, udpAddr, stop := startExporter(t, cfg, "--loki.push-url="+loki.URL)
+	base, udpAddr, stop := startExporter(t, cfg, "--loki.push-url="+loki.URL,
+		"--udp.push-url="+loki.URL, "--udp.push-metrics=loadcell_value")
 	defer func() { _ = stop() }()
 
 	// One error point makes all fixed UDP series. The firmware metrics depend on the
@@ -104,7 +105,7 @@ alert rules that use the metric.
 	writeSection(t, &b, base, "/metrics", "Exporter",
 		"The metrics of the exporter itself. The endpoint also has the standard `go_*`, `process_*` and "+
 			"`promhttp_metric_handler_*` metrics, which are not in this list. `prusa_exporter_loki_pushes_total` "+
-			"exists only with `--loki.push-url`.",
+			"exists only with `--loki.push-url`, and `prusa_exporter_udp_push_*` only with `--udp.push-url`.",
 		func(name string) bool {
 			return strings.HasPrefix(name, "go_") || strings.HasPrefix(name, "process_") || strings.HasPrefix(name, "promhttp_")
 		})

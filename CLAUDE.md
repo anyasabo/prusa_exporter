@@ -17,7 +17,7 @@ mise run ci                  # lint + test + vulncheck, the same as CI
 mise run lint                # golangci-lint, go mod tidy -diff, goreleaser check, actionlint, zizmor
 mise run test                # go test -race -shuffle=on with coverage
 mise run fmt                 # gofumpt and goimports through golangci-lint
-mise run fuzz                # FuzzParsePoint and FuzzParseMessage (FUZZTIME, default 30s)
+mise run fuzz                # the fuzz targets of internal/udp (FUZZTIME, default 30s)
 mise run build               # binary for this platform in dist/
 mise run release-dry-run     # all binaries, checksums and SBOMs in dist/, no publish
 ```
@@ -79,6 +79,10 @@ There is no global state and no default registry.
   `<name>_total`. A string is `<name>_info` with the label `value`. A point with only an `error`
   field goes to `prusa_udp_point_errors_total`. An integer field `n` of an event metric is the
   printer's own event count, and after it the `v=T` points stop changing that counter.
+- `push.go`: with `--udp.push-url`, `record` also writes each number field of the
+  `--udp.push-metrics` to a batch in the Prometheus text format, as `<name>_raw` with the
+  time of the point. A `Pusher` goroutine posts the batch each second and drops a failed
+  batch. Two buffers change places at each post, so the push adds no allocation.
 - Gauges and info series expire after `udp_series_ttl`. Counters do not expire.
   `udp_max_series` limits the series count.
 - **The datagram path must stay almost free of allocations**, because the exporter can run on a

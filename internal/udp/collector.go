@@ -168,6 +168,8 @@ type Collector struct {
 	// Buffers for the metric name, the series key and the labels of the current point.
 	nameBuf, keyBuf []byte
 	labels          []tag
+	// push is the batch of the pushed samples. It is nil if the push is off.
+	push *pushBuffer
 	// now returns the current time. Tests replace it.
 	now func() time.Time
 }
@@ -456,6 +458,9 @@ func (c *Collector) record(ctx context.Context, mac string, addr netip.Addr, poi
 			continue
 		}
 		c.setLabels(p.Tags, pk.mac, st.address)
+		if c.push != nil {
+			c.pushPoint(p, received)
+		}
 		if c.recordPoint(p, received) {
 			stored++
 		} else {

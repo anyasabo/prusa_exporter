@@ -126,7 +126,7 @@ func TestKeys(t *testing.T) {
 	ecs := map[string]bool{ErrorMessage: true, ServerAddress: true, SourceIP: true, SourcePort: true}
 	custom := []string{
 		PrinterAddress, PrinterName, PrinterMAC, MetricName, MetricLabels, PointError, PointLine,
-		SeriesLimit, ConfigKey, RetryIn, BuildInfo, BuildContext, WebHTTP2, RateBurst, RateInterval,
+		SeriesLimit, PushMetrics, ConfigKey, RetryIn, BuildInfo, BuildContext, WebHTTP2, RateBurst, RateInterval,
 	}
 	for from, to := range libraryKeys {
 		if !ecs[to] && !strings.HasPrefix(to, "prusa.") {

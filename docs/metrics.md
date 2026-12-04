@@ -47,7 +47,7 @@ The fixed series. The firmware metrics are not in this list. A firmware metric `
 
 ## Exporter: `/metrics`
 
-The metrics of the exporter itself. The endpoint also has the standard `go_*`, `process_*` and `promhttp_metric_handler_*` metrics, which are not in this list. `prusa_exporter_loki_pushes_total` exists only with `--loki.push-url`.
+The metrics of the exporter itself. The endpoint also has the standard `go_*`, `process_*` and `promhttp_metric_handler_*` metrics, which are not in this list. `prusa_exporter_loki_pushes_total` exists only with `--loki.push-url`, and `prusa_exporter_udp_push_*` only with `--udp.push-url`.
 
 | Metric | Type | Labels | Description |
 | --- | --- | --- | --- |
@@ -59,6 +59,10 @@ The metrics of the exporter itself. The endpoint also has the standard `go_*`, `
 | `prusa_exporter_udp_invalid_messages_total` | counter |  | Number of UDP datagrams without a valid syslog header. |
 | `prusa_exporter_udp_packets_received_total` | counter |  | Number of UDP datagrams received. |
 | `prusa_exporter_udp_points_total` | counter | `result` | Number of UDP points, by result. "dropped" is a point of a new series above the series limit, or with a conflicting type. |
+| `prusa_exporter_udp_push_dropped_samples_total` | counter |  | Number of UDP samples that the exporter did not push: the batch was full, or the post failed. |
+| `prusa_exporter_udp_push_duration_seconds` | histogram |  | Duration of the posts to the import URL, failed posts included. |
+| `prusa_exporter_udp_push_errors_total` | counter |  | Number of failed posts to the import URL. The exporter drops the samples of a failed post. |
+| `prusa_exporter_udp_push_samples_total` | counter |  | Number of UDP samples that the exporter pushed to the import URL. |
 | `prusa_exporter_udp_read_errors_total` | counter |  | Number of errors while reading from the UDP socket. |
 | `prusa_exporter_udp_received_bytes_total` | counter |  | Number of bytes in the UDP datagrams received. |
 | `prusa_exporter_udp_series` | gauge |  | Number of UDP series in memory. |

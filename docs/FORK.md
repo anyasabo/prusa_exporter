@@ -30,6 +30,7 @@ git log --oneline upstream/main..fork
   - With Loki off, the exporter does not download the job thumbnail.
   - UDP metrics: each tag set is its own series. Error points are dropped and counted. A series with no new point is deleted after a TTL. Events are counters, string metrics are info series, and the counters start at 0.
 - New: `/metrics` has the metrics of the exporter itself, `--web.enable-pprof`, `--log.format=json` (ECS), alert rules with tests in [alerts/](../alerts/).
+- New: `--udp.push-url` sends each sample of the selected UDP metrics to VictoriaMetrics.
 - The root page shows the correct version.
 
 ## Install

@@ -10,6 +10,7 @@
 - [Table of Contents](#table-of-contents)
 - [prusa\_exporter](#prusa_exporter)
   - [UDP metrics](#udp-metrics)
+    - [UDP push at full rate](#udp-push-at-full-rate)
     - [How to manually activate UDP metrics](#how-to-manually-activate-udp-metrics)
     - [UDP counters](#udp-counters)
   - [Prusa Link Metrics](#prusa-link-metrics)
@@ -66,6 +67,19 @@ Of course you can configure metrics with gcode as well - that gcode can be found
 ### UDP limits
 
 The exporter accepts UDP datagrams from each sender that can reach its port. It drops a point with a name or a tag that is not a valid Prometheus name. `udp_max_series` in the `exporter:` section limits the UDP series (default 10000). Each printer (MAC address and source IP) and each metric with error points count as one too. A gauge or info series expires after `udp_series_ttl`. Counters, printers and error metrics do not expire, so their counts stay correct. Thus many fake senders can fill the limit until the exporter restarts. Then the exporter drops the points of real printers too, and `prusa_exporter_udp_points_total{result="dropped"}` increases. Allow only the printers to send to the UDP port, for example with a firewall.
+
+### UDP push at full rate
+
+The firmware can send a metric at more than 300 samples each second, for example `loadcell_value`. `/metrics/udp` keeps only the last value of each series, so a scrape each 30 s loses almost all samples. To keep each sample, the exporter can push it to an import endpoint with its time:
+
+```
+--udp.push-url=http://victoriametrics:8428/api/v1/import/prometheus --udp.push-metrics=loadcell_value --udp.push-metrics=tmc_e
+```
+
+- Each number field of the metric becomes the series `prusa_NAME_raw`, or `prusa_NAME_FIELD_raw` for a field that is not `v`. The labels are the labels of the scraped series. The time is the time of the point on the printer, in milliseconds. The suffix `_raw` keeps the pushed series apart from the scraped series.
+- The exporter posts the samples each second, in the Prometheus text format with gzip. The endpoint must accept timestamps, for example VictoriaMetrics. If a post fails, the exporter drops its samples and does not send them again. The batch has a limit of 4 MiB.
+- `prusa_exporter_udp_push_samples_total`, `prusa_exporter_udp_push_errors_total` and `prusa_exporter_udp_push_dropped_samples_total` on `/metrics` show the result.
+- 300 samples each second are 26 million samples each day. Set the retention of the database for this volume.
 
 ### How to manually activate UDP metrics
 
@@ -165,6 +179,8 @@ Run `prusa_exporter --help` for the full list.
 | `--udp.extra-metrics` | | A UDP metric to enable in addition to the defaults. Repeat the flag for more metrics |
 | `--udp.all-metrics` | `false` | Enable all UDP metrics. This makes the printer slow |
 | `--loki.push-url` | | Loki push URL for the job thumbnail. Empty disables the push |
+| `--udp.push-url` | | Import URL for each sample of the `--udp.push-metrics`. See [UDP push at full rate](#udp-push-at-full-rate) |
+| `--udp.push-metrics` | | A firmware metric name to push. Repeat the flag for more metrics |
 | `--web.enable-pprof` | `false` | Serve the Go profiles on `/debug/pprof/` |
 | `--log.level` | `info` | `debug`, `info`, `warn` or `error` |
 | `--log.format` | `logfmt` | `logfmt` or `json`. `json` follows the [ECS logging specification](https://github.com/elastic/ecs-logging/blob/main/spec/spec.json) |

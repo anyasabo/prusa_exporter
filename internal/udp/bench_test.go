@@ -2,9 +2,12 @@ package udp
 
 import (
 	"fmt"
+	"log/slog"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/testutil"
 )
 
@@ -60,5 +63,25 @@ func TestHandleAllocations(t *testing.T) {
 	c.Handle(ctx, data, printer, t0) // make the series
 	if n := testing.AllocsPerRun(100, func() { c.Handle(ctx, data, printer, t0) }); n > 1 {
 		t.Errorf("Handle allocates %v times for each datagram, want 1 or less", n)
+	}
+}
+
+// BenchmarkHandlePush pushes all metrics of the datagram. A flush after each 100
+// datagrams keeps the batch small. The posts fail, which does not matter here.
+func BenchmarkHandlePush(b *testing.B) {
+	c, _ := newTestCollector(b, Options{EventMetrics: testEvents})
+	p := c.EnablePush(PushOptions{URL: "http://127.0.0.1:1", Metrics: []string{"temp_noz", "fan", "loadcell", "heap"}, Interval: time.Hour, Timeout: time.Second, MaxBytes: 64 << 20},
+		slog.New(slog.DiscardHandler), prometheus.NewRegistry())
+	data := benchDatagram()
+	b.SetBytes(int64(len(data)))
+	b.ReportAllocs()
+	i := 0
+	for b.Loop() {
+		c.Handle(b.Context(), data, printer, t0)
+		if i++; i%100 == 0 {
+			b.StopTimer()
+			_ = p.flush(b.Context())
+			b.StartTimer()
+		}
 	}
 }
