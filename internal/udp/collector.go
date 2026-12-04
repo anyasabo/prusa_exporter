@@ -322,12 +322,18 @@ func (c *Collector) setKey() {
 // validPoint tells if the tags of p can be labels. The names must be classic Prometheus
 // names: promhttp changes the other characters to "_" for a classic scraper, and two
 // names can then become one. The values must be valid UTF-8. Together, these checks
-// keep the separators of the series keys (0xff and "=") out of the labels. validName
-// checks the metric name.
+// keep the separators of the series keys (0xff and "=") out of the labels. A name must
+// not repeat and must not start with "__" (reserved): NewConstMetric refuses these on
+// the scrape path, and the push must not send them. validName checks the metric name.
 func validPoint(p *point) bool {
-	for _, t := range p.Tags {
-		if !model.LegacyValidation.IsValidLabelName(t.key) || !utf8.ValidString(t.value) {
+	for i, t := range p.Tags {
+		if !model.LegacyValidation.IsValidLabelName(t.key) || !utf8.ValidString(t.value) || strings.HasPrefix(t.key, "__") {
 			return false
+		}
+		for _, u := range p.Tags[:i] {
+			if u.key == t.key {
+				return false
+			}
 		}
 	}
 	return true

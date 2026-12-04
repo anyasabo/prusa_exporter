@@ -76,7 +76,7 @@ The firmware can send a metric at more than 300 samples each second, for example
 --udp.push-url=http://victoriametrics:8428/api/v1/import/prometheus --udp.push-metrics=loadcell_value --udp.push-metrics=tmc_e
 ```
 
-- Each number field of the metric becomes the series `prusa_NAME_raw`, or `prusa_NAME_FIELD_raw` for a field that is not `v`. The labels are the labels of the scraped series. The time is the time of the point on the printer, in milliseconds. The suffix `_raw` keeps the pushed series apart from the scraped series.
+- Each number field of the metric becomes the series `prusa_NAME_raw`, or `prusa_NAME_FIELD_raw` for a field that is not `v`. The labels are the labels of the scraped series. The time is in milliseconds. The exporter calculates it from the receive time of the datagram and the time offset of the point in the datagram. Thus the time of each datagram has the network delay of that datagram. The suffix `_raw` keeps the pushed series apart from the scraped series.
 - The exporter posts the samples each second, in the Prometheus text format with gzip. The endpoint must accept timestamps, for example VictoriaMetrics. If a post fails, the exporter drops its samples and does not send them again. The batch has a limit of 4 MiB.
 - `prusa_exporter_udp_push_samples_total`, `prusa_exporter_udp_push_errors_total` and `prusa_exporter_udp_push_dropped_samples_total` on `/metrics` show the result.
 - 300 samples each second are 26 million samples each day. Set the retention of the database for this volume.

@@ -71,7 +71,6 @@ type Pusher struct {
 
 	// The fields below are used only by the goroutine that calls flush.
 	spare   []byte
-	zbuf    bytes.Buffer
 	zw      *gzip.Writer
 	failing bool
 
@@ -182,8 +181,11 @@ func (p *Pusher) post(ctx context.Context, batch []byte) error {
 	start := time.Now()
 	defer func() { p.duration.Observe(time.Since(start).Seconds()) }()
 
-	p.zbuf.Reset()
-	p.zw.Reset(&p.zbuf)
+	// A new buffer for each post: the transport can still read the body of the last
+	// request after Do returns, for example after an early 401 or 413 of a proxy.
+	// https://github.com/golang/go/blob/go1.27.4/src/net/http/client.go#L574-L576
+	zbuf := new(bytes.Buffer)
+	p.zw.Reset(zbuf)
 	if _, err := p.zw.Write(batch); err != nil {
 		return fmt.Errorf("compress the UDP samples: %w", err)
 	}
@@ -192,7 +194,7 @@ func (p *Pusher) post(ctx context.Context, batch []byte) error {
 	}
 	ctx, cancel := context.WithTimeout(ctx, p.timeout)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, p.url, bytes.NewReader(p.zbuf.Bytes()))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, p.url, zbuf)
 	if err != nil {
 		return fmt.Errorf("push the UDP samples: %w", err)
 	}

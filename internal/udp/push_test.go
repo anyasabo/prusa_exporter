@@ -253,6 +253,9 @@ func FuzzPush(f *testing.F) {
 	f.Add(`,a=x` + "\n" + `m,b=y v=NaN,s="str",e=T 5`)
 	f.Add(`,a=x` + "\xff" + ` v=1 0`)
 	f.Add(`,printer_mac=fake v=-Inf 0`)
+	// The scrape path refuses these label sets. The push must refuse them too.
+	f.Add(`,a=1,a=2 v=1 0`)
+	f.Add(`,__name__=x v=1 0`)
 	f.Fuzz(func(t *testing.T, data string) {
 		c, _ := newTestCollector(t, Options{})
 		c.EnablePush(PushOptions{URL: "http://127.0.0.1:1", Metrics: []string{"m"}}, slog.New(slog.DiscardHandler), prometheus.NewRegistry())
